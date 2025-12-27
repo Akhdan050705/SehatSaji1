@@ -39,7 +39,7 @@
                                 @if($pesanan->produk && $pesanan->produk->galeri->isNotEmpty())
                                     <img src="{{ asset('storage/' . $pesanan->produk->galeri->first()->path_foto) }}" alt="Produk">
                                 @else
-                                    <img src="{{ asset('images/placeholder.jpg') }}" alt="Produk">
+                                    <img src="{{ asset('images/placeholder.png') }}" alt="Produk">
                                 @endif
                                 <span>{{ $pesanan->produk->nama ?? 'Produk Dihapus' }} (x{{ $pesanan->jumlah_tiket }})</span>
                             </div>
@@ -57,7 +57,7 @@
                 @endforelse
             </div>
             
-            <div class="mt-4">
+            <div class="mt-5 d-flex justify-content-center">
                 {{ $pesanans->appends(request()->query())->links() }}
             </div>
         </div>

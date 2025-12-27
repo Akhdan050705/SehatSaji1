@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\PelangganController;
@@ -29,6 +30,7 @@ Route::get('/gallery', [UserController::class, 'showGalleryPage'])->name('user.g
 Route::middleware('guest:web')->group(function () {
     Route::post('/', [UserController::class, 'login'])->name('user.login.submit');
     Route::get('/signup', [UserController::class, 'showSignupForm'])->name('user.signup');
+    Route::post('/signup', [AuthController::class, 'processSignup'])->name('user.signup.process');
     Route::get('/guest', [UserController::class, 'guestLogin'])->name('user.guest');
     Route::get('/auth/google/redirect', [SocialiteController::class, 'redirect'])->name('google.redirect');
     Route::get('/auth/google/callback', [SocialiteController::class, 'callback'])->name('google.callback');
@@ -48,6 +50,7 @@ Route::middleware('pelanggan.auth')->group(function () {
     Route::post('/pesan/{produk}', [UserController::class, 'createPemesanan'])->name('user.pemesanan.create');
     Route::get('/pesanan/{pemesanan}', [UserController::class, 'showOrderDetail'])->name('user.order.detail');
     Route::get('/pesananku', [UserController::class, 'showOrderHistory'])->name('user.orders.index');
+    Route::get('/payment/finish', [UserController::class, 'paymentCallback'])->name('user.payment.finish');
 });
 
 // ADMIN ROUTES
@@ -57,7 +60,10 @@ Route::prefix('admin')->group(function () {
         Route::post('/login', [AuthController::class, 'login']);
     });
     Route::middleware('admin.auth')->group(function () {
-        Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard/chart-data', [DashboardController::class, 'getChartData'])->name('admin.chart.data');
+        Route::get('/dashboard/export', [DashboardController::class, 'exportReport'])->name('admin.report.export');
+        Route::get('/dashboard/order/{id}', [DashboardController::class, 'getOrderDetail'])->name('admin.order.detail');
         Route::post('/logout', [AuthController::class, 'logout'])->name('admin.logout');
         Route::get('/chat/{conversation?}', [ChatController::class, 'adminChatIndex'])->name('admin.chat.index');
         Route::resource('kategori', KategoriController::class);

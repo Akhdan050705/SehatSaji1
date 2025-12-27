@@ -36,7 +36,7 @@
                     @if($pemesanan->produk->galeri->isNotEmpty())
                         <img src="{{ asset('storage/' . $pemesanan->produk->galeri->first()->path_foto) }}" class="summary-image">
                     @else
-                        <img src="{{ asset('images/placeholder.jpg') }}" class="summary-image">
+                        <img src="{{ asset('images/placeholder.png') }}" class="summary-image">
                     @endif
                     <div class="summary-details">
                         <h4>{{ $pemesanan->produk->nama }}</h4>
@@ -84,25 +84,28 @@
 
         // Panggil snap.pay()
         snap.pay(snapToken, {
+            // JIKA SUKSES BAYAR
             onSuccess: function(result){
-                /* Pembayaran sukses */
-                console.log(result);
-                // Arahkan ke halaman detail pesanan
-                window.location.href = "{{ route('user.order.detail', $pemesanan) }}"; 
+                console.log("Sukses bayar!", result);
+                // 👇 INI KUNCINYA: Redirect ke Controller untuk update status Database 👇
+                window.location.href = "{{ route('user.payment.finish') }}?order_id=" + result.order_id;
             },
+            
+            // JIKA PENDING (Belum selesai bayar tapi ditutup/keluar)
             onPending: function(result){
-                /* Pembayaran pending */
-                console.log(result);
-                // Arahkan ke halaman detail pesanan
-                window.location.href = "{{ route('user.order.detail', $pemesanan) }}";
+                console.log("Pending!", result);
+                // Tetap arahkan ke finish untuk cek status (siapa tahu user transfer tapi browser close)
+                window.location.href = "{{ route('user.payment.finish') }}?order_id=" + result.order_id;
             },
+            
+            // JIKA ERROR
             onError: function(result){
-                /* Pembayaran error */
-                console.log(result);
+                console.log("Error!", result);
                 alert('Pembayaran gagal. Silakan coba lagi.');
             },
+            
+            // JIKA DITUTUP TANPA BAYAR
             onClose: function(){
-                /* Pop-up ditutup tanpa menyelesaikan pembayaran */
                 alert('Anda menutup pop-up pembayaran sebelum selesai.');
             }
         });

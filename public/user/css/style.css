@@ -1626,3 +1626,123 @@ body {
     background-color: #ffebee;
     color: #d32f2f;
 }
+
+/* ================== GALLERY PAGE ================== */
+
+/* Hero Overlay (Agar teks putih terbaca jelas) */
+.about-hero {
+    position: relative;
+    padding: 100px 0;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    text-align: center;
+}
+.hero-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.5); /* Hitam transparan */
+    z-index: 0;
+}
+.z-index-1 { position: relative; z-index: 1; }
+
+/* Masonry Layout (Waterfall Style) */
+.gallery-masonry {
+    column-count: 3; /* 3 Kolom di Desktop */
+    column-gap: 24px;
+}
+
+.gallery-card {
+    display: block;
+    position: relative;
+    margin-bottom: 24px; /* Jarak bawah antar item */
+    border-radius: 16px;
+    overflow: hidden;
+    break-inside: avoid; /* Mencegah gambar terpotong antar kolom */
+    cursor: zoom-in;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.gallery-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+}
+
+.gallery-img-wrapper img {
+    width: 100%;
+    height: auto;
+    display: block;
+    transition: transform 0.5s ease;
+}
+
+/* Efek Zoom Saat Hover */
+.gallery-card:hover .gallery-img-wrapper img {
+    transform: scale(1.08);
+}
+
+/* Overlay Hijau Saat Hover */
+.gallery-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(59, 140, 110, 0.85); /* Warna Utama SehatSaji Transparan */
+    opacity: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.3s ease;
+}
+
+.gallery-card:hover .gallery-overlay {
+    opacity: 1;
+}
+
+.overlay-content {
+    text-align: center;
+    color: white;
+    transform: translateY(20px);
+    transition: transform 0.3s ease;
+}
+
+.gallery-card:hover .overlay-content {
+    transform: translateY(0);
+}
+
+/* Responsiveness */
+@media (max-width: 992px) {
+    .gallery-masonry {
+        column-count: 2; /* 2 Kolom di Tablet */
+    }
+}
+
+@media (max-width: 576px) {
+    .gallery-masonry {
+        column-count: 1; /* 1 Kolom di HP */
+    }
+}
+
+/* Custom Pagination SehatSaji */
+.pagination {
+    justify-content: center; /* Posisi di tengah */
+    margin-top: 20px;
+}
+
+.page-item.active .page-link {
+    background-color: #3B8C6E; /* Hijau SehatSaji */
+    border-color: #3B8C6E;
+    color: white;
+}
+
+.page-link {
+    color: #3B8C6E; /* Teks Hijau */
+}
+
+.page-link:hover {
+    color: #2a6650;
+    background-color: #e8f5e9;
+    border-color: #dee2e6;
+}
+
+.page-item.disabled .page-link {
+    color: #6c757d;
+}

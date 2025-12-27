@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RealRashid\SweetAlert\Facades\Alert;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Carbon\Carbon; // <-- Tambahkan ini untuk memanipulasi tanggal
 
 class AuthController extends Controller
@@ -131,6 +132,29 @@ class AuthController extends Controller
     {
         return redirect()->route('dashboard');
     }
+
+    public function processSignup(Request $request)
+{
+    // 1. Validasi Input
+    $validated = $request->validate([
+        'nama_lengkap' => 'required|string|max:255',
+        'email'        => 'required|email|unique:pelanggan,email', // Cek tabel pelanggan
+        'password'     => 'required|string|min:6|confirmed', // confirmed cek password_confirmation
+        'nomor_telepon'=> 'required|numeric', // Kita butuh ini untuk Midtrans nanti
+    ]);
+
+    // 2. Simpan ke Database
+    Pelanggan::create([
+        'nama_lengkap'  => $validated['nama_lengkap'],
+        'email'         => $validated['email'],
+        'password'      => Hash::make($validated['password']),
+        'nomor_telepon' => $validated['nomor_telepon'],
+        'alamat'        => '-', // Default dulu, user bisa update nanti
+    ]);
+
+    // 3. Redirect ke Login dengan pesan sukses
+    return redirect()->route('user.login')->with('success', 'Registrasi berhasil! Silakan login.');
+}
 
     /**
      * Proses logout.

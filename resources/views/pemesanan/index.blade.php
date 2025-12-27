@@ -14,8 +14,8 @@
                     <tr>
                         <th>Kode Booking</th>
                         <th>Pelanggan</th>
-                        <th>Wisata</th>
-                        <th>Tgl Kunjungan</th>
+                        <th>Menu</th>
+                        <th>Tgl Pemesanan</th>
                         <th>Jumlah Porsi</th>
                         <th>Status</th>
                         <th>Total Harga</th>

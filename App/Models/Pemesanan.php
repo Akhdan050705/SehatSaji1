@@ -20,6 +20,9 @@ class Pemesanan extends Model
         'jumlah_tiket',
         'total_harga',
         'status_pemesanan',
+        'kurir',
+        'layanan_kurir',
+        'ongkos_kirim'
     ];
 
     /**
@@ -43,5 +46,10 @@ class Pemesanan extends Model
     public function pembayaran() 
     { 
         return $this->hasOne(Pembayaran::class, 'id_pemesanan'); 
+    }
+    public function detail()
+    {
+        // Relasi: Satu Pesanan punya banyak Detail
+        return $this->hasMany(PemesananDetail::class, 'pemesanan_id');
     }
 }

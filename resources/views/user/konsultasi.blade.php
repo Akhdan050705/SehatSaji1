@@ -3,9 +3,9 @@
 @section('content')
 
 {{-- Bagian Hero --}}
-<section class="about-hero" style="background-image: url('{{ asset('user/images/konsultasi-hero-bg.jpg') }}');">
+<section class="about-hero" style="background-image: url('{{ asset('user/images/about-hero-bg.jpg') }}');">
     <div class="container">
-        <h1>Konsultasi Gizi</h1>
+        <h1 style="color: #fff;">Konsultasi Gizi</h1>
     </div>
 </section>
 
