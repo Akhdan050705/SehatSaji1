@@ -99,7 +99,7 @@
               </a>
             </li>
             <li class="sidebar-item">
-              <a class="sidebar-link" href="{{ route('admin.chat.index') }}" aria-expanded="false">
+              <a class="sidebar-link" href="{{ route('chat.index') }}" aria-expanded="false">
                 <span><i class="ti ti-message-dots"></i></span> 
                 <span class="hide-menu">Chat</span>
               </a>
@@ -160,15 +160,12 @@
   <script src="{{ asset('assets/js/app.min.js') }}"></script>
   <script src="{{ asset('assets/libs/simplebar/dist/simplebar.js') }}"></script>
   
-  {{-- Tambahkan SweetAlert2 JS CDN (Wajib ada untuk trigger klik manual) --}}
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  
-  {{-- Alert Bawaan Package (Session Flash) --}}
   @include('sweetalert::alert')
 
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-  <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.11.2/dist/echo.iife.js"></script>
+  {{-- ========== MULAI BAGIAN YANG HARUS DIHAPUS ========== --}}
+  {{-- KARENA SUDAH ADA DI VITE (resources/js/app.js), INI BIKIN BENTROK --}}
+  
   <script src="https://cdn.datatables.net/2.0.8/js/dataTables.js"></script>
   <script src="https://cdn.datatables.net/2.0.8/js/dataTables.bootstrap5.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>

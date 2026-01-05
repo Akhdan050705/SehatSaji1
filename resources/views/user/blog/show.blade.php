@@ -15,7 +15,7 @@
 
                 {{-- Kolom Kiri: Isi Postingan --}}
                 <div class="post-full-content">
-                    <a href="#" class="post-category">{{ $artikel->kategori->nama_kategori }}</a>
+                    <a href="#" class="post-category">{{ $artikel->kategori->nama_kategori ?? 'Tanpa Kategori' }}</a>
                     <h1>{{ $artikel->judul }}</h1>
                     <div class="post-meta">
                         <span><i class="ti ti-calendar"></i> {{ $artikel->created_at->format('d F Y') }}</span>

@@ -42,8 +42,7 @@ Route::middleware('pelanggan.auth')->group(function () {
     Route::get('/profil', [UserController::class, 'showProfileForm'])->name('user.profile');
     Route::post('/profil', [UserController::class, 'updateProfile'])->name('user.profile.update');
     Route::get('/chat', [ChatController::class, 'chatWithAdmin'])->name('user.chat');
-    Route::get('/chat/{conversation}/messages', [ChatController::class, 'fetchMessages']);
-    Route::post('/chat/{conversation}/messages', [ChatController::class, 'sendMessage']);
+    Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
     Route::get('/checkout/{pemesanan}', [UserController::class, 'showCheckoutPage'])->name('user.checkout');
     Route::post('/checkout/{pemesanan}', [UserController::class, 'processCheckout'])->name('user.checkout.process');
     Route::get('/konfirmasi/{pemesanan}', [UserController::class, 'showConfirmationPage'])->name('user.checkout.confirmation');
@@ -58,6 +57,7 @@ Route::prefix('admin')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
         Route::post('/login', [AuthController::class, 'login']);
+        Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('admin.chat.send');
     });
     Route::middleware('admin.auth')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -65,7 +65,7 @@ Route::prefix('admin')->group(function () {
         Route::get('/dashboard/export', [DashboardController::class, 'exportReport'])->name('admin.report.export');
         Route::get('/dashboard/order/{id}', [DashboardController::class, 'getOrderDetail'])->name('admin.order.detail');
         Route::post('/logout', [AuthController::class, 'logout'])->name('admin.logout');
-        Route::get('/chat/{conversation?}', [ChatController::class, 'adminChatIndex'])->name('admin.chat.index');
+        Route::get('/chat/{conversation?}', [ChatController::class, 'adminChatIndex'])->name('chat.index');
         Route::resource('kategori', KategoriController::class);
         Route::resource('pelanggan', PelangganController::class);
         Route::resource('pemesanan', PemesananController::class);

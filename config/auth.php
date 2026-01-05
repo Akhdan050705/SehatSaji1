@@ -44,6 +44,10 @@ return [
             'driver' => 'session', // <-- Gunakan driver baru
             'provider' => 'pelanggan',
         ],
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'admins',
+        ],
     ],
 
     /*
@@ -71,6 +75,10 @@ return [
         'pelanggan' => [
             'driver' => 'eloquent',
             'model' => App\Models\Pelanggan::class,
+        ],
+        'admins' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\Admin::class, // Pastikan Anda punya model Admin
         ],
 
         // 'users' => [

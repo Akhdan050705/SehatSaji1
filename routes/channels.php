@@ -1,27 +1,33 @@
 <?php
 
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Auth;
 use App\Models\Conversation;
-use App\Models\User;
-use App\Models\Pelanggan;
+
+/*
+|--------------------------------------------------------------------------
+| Broadcast Channels
+|--------------------------------------------------------------------------
+|
+| Di sini kita mendaftarkan channel broadcast event.
+| Callback digunakan untuk otentikasi apakah user boleh mendengar channel ini.
+|
+*/
 
 Broadcast::channel('chat.{conversationId}', function ($user, $conversationId) {
-    // Cari percakapan berdasarkan ID dari URL
-    $conversation = Conversation::find($conversationId);
-    if (!$conversation) {
-        return false;
-    }
-
-    // Jika user yang login adalah Admin (model User)
-    if ($user instanceof User) {
-        return true; // Admin boleh mengakses semua percakapan
-    }
-
-    // Jika user yang login adalah Pelanggan (model Pelanggan)
-    if ($user instanceof Pelanggan) {
-        // Izinkan hanya jika user adalah pemilik percakapan tersebut
-        return (int) $user->id === (int) $conversation->user_id;
-    }
+    // Logika Otentikasi:
+    // User boleh masuk channel INI jika dia adalah Admin ATAU User pemilik conversation tersebut.
     
-    return false;
+    // 1. Cek apakah yang login adalah Admin?
+    // Sesuaikan logika pengecekan admin Anda. 
+    // Jika Anda menggunakan Guard 'admin', kita cek seperti ini:
+    if (Auth::guard('admin')->check()) {
+        return true; // Admin boleh masuk ke semua chat
+    }
+
+    // 2. Jika bukan admin, cek apakah dia User pemilik conversation ini?
+    $conversation = Conversation::find($conversationId);
+    
+    // Pastikan conversation ada DAN user_id nya sama dengan user yang login
+    return $conversation && $conversation->user_id === $user->id;
 });
