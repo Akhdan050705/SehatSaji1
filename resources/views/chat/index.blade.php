@@ -1,181 +1,270 @@
 @extends('utama') 
 
 @section('content')
-{{-- 
-    SOLUSI CSS HILANG: 
-    Style ditaruh langsung di sini agar terbaca, tanpa perlu @push('styles') 
---}}
 <style>
-    /* 1. SETUP CONTAINER */
+    /* --- ADMIN MODERN STYLE --- */
+    :root {
+        --admin-bg: #f5f7fb;
+        --chat-primary: #3B8C6E;
+        --chat-bubble-me: #3B8C6E;
+        --chat-bubble-other: #ffffff;
+    }
+
     .chat-wrapper {
-        background-color: #f4f6f9;
+        background-color: var(--admin-bg);
         min-height: 80vh;
         display: flex;
-        align-items: center;
-        justify-content: center;
         padding: 20px;
     }
 
-    /* Modifikasi Card agar pas di layout admin */
+    /* Card Container */
     .card-chat-admin {
         height: 75vh;
         display: flex;
         flex-direction: column;
         background: #fff;
-        border-radius: 12px;
+        border-radius: 16px;
         overflow: hidden;
-        box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        border: 1px solid #edf2f7;
     }
 
-    /* 2. AREA PESAN (SCROLLABLE) */
+    /* Sidebar List */
+    .chat-sidebar-header {
+        padding: 20px;
+        border-bottom: 1px solid #f1f3f5;
+        background: #fff;
+    }
+
+    .list-group-item {
+        border: none;
+        border-bottom: 1px solid #f8f9fa;
+        transition: 0.2s;
+        padding: 15px 20px;
+        cursor: pointer;
+    }
+    
+    .list-group-item:hover { background-color: #f8fcfb; }
+    
+    .active-chat {
+        background-color: #e6f4f1 !important; /* Hijau pudar */
+        border-left: 4px solid var(--chat-primary);
+    }
+
+    /* Chat Area */
     #admin-chat-box {
-        background-color: #f5f7fb;
+        background-color: #f8f9fa; /* Abu-abu sangat muda */
         flex: 1;
         overflow-y: auto;
-        padding: 20px;
+        padding: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
     }
 
-    /* 3. BUBBLE CHAT */
     .message-bubble {
         position: relative;
-        padding: 12px 16px;
-        border-radius: 12px;
-        font-size: 14px;
+        padding: 12px 18px;
+        border-radius: 16px;
+        font-size: 14.5px;
         line-height: 1.5;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.03);
         word-wrap: break-word;
-        max-width: 75%;
+        max-width: 70%;
     }
 
-    /* Pesan Saya (Admin) - KANAN - BIRU */
+    /* Admin (Me) - Hijau */
     .bg-admin-me {
-        background-color: #5D87FF; /* Warna Utama Admin */
+        background-color: var(--chat-primary);
         color: white;
-        border-bottom-right-radius: 2px;
+        border-radius: 16px 16px 4px 16px;
     }
 
-    /* Pesan User - KIRI - PUTIH */
+    /* User (Other) - Putih */
     .bg-user-other {
         background-color: #ffffff;
-        color: #333;
-        border-bottom-left-radius: 2px;
+        color: #2d3748;
+        border-radius: 16px 16px 16px 4px;
     }
 
     .chat-timestamp {
-        font-size: 10px;
-        margin-top: 4px;
-        opacity: 0.8;
+        font-size: 11px;
+        margin-top: 5px;
+        display: block;
         text-align: right;
+        opacity: 0.7;
     }
 
-    /* Highlight Chat Aktif di Sidebar */
-    .active-chat {
-        background-color: #ecf2ff !important;
-        border-left: 4px solid #5d87ff;
-        color: #5d87ff;
-    }
-    
     /* Input Area */
     .chat-input-area {
-        background: white;
-        padding: 15px;
-        border-top: 1px solid #eee;
+        background: #fff;
+        padding: 20px;
+        border-top: 1px solid #f1f3f5;
+    }
+
+    .input-modern-group {
+        display: flex;
+        gap: 10px;
+    }
+
+    .form-control-modern {
+        flex: 1;
+        background: #f1f3f5;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 20px;
+        font-size: 14px;
+    }
+    
+    .form-control-modern:focus {
+        background: #fff;
+        box-shadow: 0 0 0 2px #e6f4f1;
+        outline: none;
+    }
+
+    .btn-send-modern {
+        background: var(--chat-primary);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 0 20px;
+        transition: 0.2s;
+    }
+    
+    .btn-send-modern:hover {
+        background: #2a6650;
+        transform: translateY(-2px);
+    }
+
+    /* Date Separator */
+    .date-separator {
+        display: flex;
+        justify-content: center;
+        margin: 20px 0;
+    }
+    .date-label {
+        background-color: rgba(0,0,0,0.05);
+        color: #718096;
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
     }
 </style>
 
-<div class="container-fluid">
-    <div class="row">
+<div class="container-fluid chat-wrapper">
+    <div class="row w-100 g-0">
         
-        {{-- SIDEBAR: DAFTAR CHAT --}}
-        <div class="col-md-4 mb-4">
-            <div class="card h-100 shadow-sm">
-                <div class="card-header bg-white py-3 border-bottom">
-                    <h5 class="mb-0 fw-bold"><i class="ti ti-messages me-2"></i>Daftar Percakapan</h5>
+        {{-- SIDEBAR --}}
+        <div class="col-md-4 col-lg-3">
+            <div class="card card-chat-admin h-100 rounded-end-0 border-end-0">
+                <div class="chat-sidebar-header">
+                    <h5 class="mb-0 fw-bold text-dark">Pesan Masuk</h5>
                 </div>
-                <div class="list-group list-group-flush overflow-auto" style="max-height: 75vh;">
+                <div class="list-group list-group-flush overflow-auto h-100">
                     @forelse($conversations as $conv)
                         <a href="{{ route('chat.index', $conv->id) }}" 
-                           class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3 {{ isset($activeConv) && $activeConv->id == $conv->id ? 'active-chat' : '' }}">
-                            
-                            {{-- Foto Profil User --}}
-                            <img src="{{ asset('assets/images/profile/user-1.jpg') }}" width="45" height="45" class="rounded-circle shadow-sm">
-                            
-                            <div class="w-100 overflow-hidden">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <h6 class="mb-0 fw-semibold text-truncate">{{ $conv->user->nama_lengkap ?? 'User' }}</h6>
-                                    <small class="text-muted" style="font-size: 11px;">
-                                        {{ $conv->updated_at->format('d M') }}
+                           class="list-group-item {{ isset($activeConv) && $activeConv->id == $conv->id ? 'active-chat' : '' }}">
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="{{ asset('assets/images/profile/user-1.jpg') }}" width="45" height="45" class="rounded-circle" style="object-fit: cover;">
+                                <div class="w-100 overflow-hidden">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <h6 class="mb-0 fw-bold text-truncate" style="font-size: 14px;">{{ $conv->user->nama_lengkap ?? 'User' }}</h6>
+                                        <small class="text-muted" style="font-size: 11px;">
+                                            {{ $conv->updated_at->format('d M') }}
+                                        </small>
+                                    </div>
+                                    <small class="text-muted text-truncate d-block" style="font-size: 13px;">
+                                        {{ $conv->messages->last()->body ?? '...' }}
                                     </small>
                                 </div>
-                                <small class="text-muted text-truncate d-block mt-1">
-                                    {{ $conv->messages->last()->body ?? 'Klik untuk melihat pesan' }}
-                                </small>
                             </div>
                         </a>
                     @empty
-                        <div class="text-center p-5">
-                            <i class="ti ti-message-off fs-1 text-muted mb-3"></i>
-                            <p class="text-muted">Belum ada percakapan masuk.</p>
+                        <div class="d-flex flex-column align-items-center justify-content-center h-100 p-4 text-muted">
+                            <i class="ti ti-inbox fs-1 mb-2"></i>
+                            <span class="small">Belum ada percakapan</span>
                         </div>
                     @endforelse
                 </div>
             </div>
         </div>
 
-        {{-- MAIN: AREA CHAT --}}
-        <div class="col-md-8 mb-4">
-            <div class="card h-100 shadow-sm border-0">
-                
+        {{-- MAIN CHAT --}}
+        <div class="col-md-8 col-lg-9">
+            <div class="card card-chat-admin h-100 rounded-start-0">
                 @if(isset($activeConv))
-                    {{-- Header Chat --}}
-                    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
+                    {{-- Header --}}
+                    <div class="card-header bg-white py-3 px-4 border-bottom d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-3">
-                            <img src="{{ asset('assets/images/profile/user-1.jpg') }}" width="40" height="40" class="rounded-circle border">
+                            <img src="{{ asset('assets/images/profile/user-1.jpg') }}" width="42" height="42" class="rounded-circle shadow-sm">
                             <div>
-                                <h5 class="mb-0 fw-bold">{{ $activeConv->user->nama_lengkap ?? 'Pelanggan' }}</h5>
-                                <div class="d-flex align-items-center gap-1">
-                                    <span class="badge bg-success rounded-circle p-1" style="width: 8px; height: 8px;"></span>
-                                    <small class="text-muted">Pelanggan</small>
+                                <h6 class="mb-0 fw-bold">{{ $activeConv->user->nama_lengkap ?? 'Pelanggan' }}</h6>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-light text-dark border">Pelanggan</span>
+                                    <small class="text-success fw-bold">• Online</small>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    {{-- Isi Pesan (Scrollable) --}}
-                    <div class="card-body overflow-auto" id="admin-chat-box" style="height: 60vh;">
+                    {{-- Body --}}
+                    <div class="card-body overflow-auto" id="admin-chat-box">
+                        @php $lastDate = null; @endphp
+
                         @foreach($messages as $msg)
                             @php 
-                                // Cek apakah pesan ini dari ADMIN (Saya)
-                                $isMe = str_contains($msg->sender_type, 'Admin'); 
+                                $msgDate = \Carbon\Carbon::parse($msg->created_at)->format('Y-m-d');
+                                $showDate = false;
+
+                                if($lastDate != $msgDate) {
+                                    $showDate = true;
+                                    $lastDate = $msgDate;
+                                    
+                                    if(\Carbon\Carbon::now()->format('Y-m-d') == $msgDate) {
+                                        $dateLabel = "Hari Ini";
+                                    } elseif(\Carbon\Carbon::yesterday()->format('Y-m-d') == $msgDate) {
+                                        $dateLabel = "Kemarin";
+                                    } else {
+                                        $dateLabel = \Carbon\Carbon::parse($msgDate)->translatedFormat('d M Y');
+                                    }
+                                }
+
+                                $isMe = stripos($msg->sender_type, 'Admin') !== false;
                             @endphp
                             
-                            <div class="d-flex {{ $isMe ? 'justify-content-end' : 'justify-content-start' }} mb-3">
+                            @if($showDate)
+                                <div class="date-separator" data-date="{{ $msgDate }}">
+                                    <span class="date-label">{{ $dateLabel }}</span>
+                                </div>
+                            @endif
+
+                            <div class="d-flex {{ $isMe ? 'justify-content-end' : 'justify-content-start' }}">
                                 <div class="message-bubble {{ $isMe ? 'bg-admin-me' : 'bg-user-other' }}">
                                     {{ $msg->body }}
-                                    <div class="chat-timestamp {{ $isMe ? 'text-white-50' : 'text-muted' }}">
-                                        {{ $msg->created_at->format('H:i') }}
-                                    </div>
+                                    <span class="chat-timestamp {{ $isMe ? 'text-white-50' : 'text-muted' }}">
+                                        {{ \Carbon\Carbon::parse($msg->created_at)->format('H:i') }}
+                                    </span>
                                 </div>
                             </div>
                         @endforeach
                     </div>
 
-                    {{-- Footer Input --}}
-                    <div class="card-footer bg-white py-3">
-                        <div class="input-group">
-                            <input type="text" id="admin-input" class="form-control border-0 bg-light py-2 px-3 rounded-start" placeholder="Ketik balasan pesan..." autocomplete="off">
-                            <button class="btn btn-primary px-4 rounded-end" id="admin-btn-send" type="button">
+                    {{-- Footer --}}
+                    <div class="chat-input-area">
+                        <div class="input-modern-group">
+                            <input type="text" id="admin-input" class="form-control-modern" placeholder="Ketik balasan..." autocomplete="off">
+                            <button class="btn-send-modern" id="admin-btn-send" type="button">
                                 <i class="ti ti-send fs-4"></i>
                             </button>
                         </div>
                     </div>
-
                 @else
-                    {{-- Tampilan Kosong (Belum Pilih Chat) --}}
-                    <div class="card-body d-flex flex-column align-items-center justify-content-center h-100 text-center">
-                        <img src="https://cdni.iconscout.com/illustration/premium/thumb/empty-chat-2926715-2458467.png" width="200" alt="No Chat">
-                        <h4 class="mt-3 fw-bold text-dark">Pilih Percakapan</h4>
-                        <p class="text-muted">Silakan pilih salah satu user dari daftar di sebelah kiri untuk mulai membalas pesan.</p>
+                    <div class="card-body d-flex flex-column align-items-center justify-content-center h-100 bg-light text-center">
+                        <img src="https://cdni.iconscout.com/illustration/premium/thumb/chat-bubble-2872322-2389537.png" width="150" class="mb-3 opacity-50">
+                        <h5 class="text-muted">Pilih Percakapan</h5>
+                        <p class="text-muted small">Pilih pelanggan di sidebar kiri untuk memulai chat.</p>
                     </div>
                 @endif
             </div>
@@ -185,46 +274,59 @@
 @endsection
 
 @section('scripts')
-{{-- Load JS Vite & jQuery --}}
 @vite(['resources/js/app.js'])
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
 @if(isset($activeConv))
 <script>
     const conversationId = "{{ $activeConv->id }}";
+    let lastRenderedDate = $('.date-separator').last().data('date') || '';
+    let lastMessageId = {{ count($messages) > 0 ? $messages->last()->id : 0 }};
     
-    // Fungsi Auto Scroll
     function scrollToBottom() {
         const chatBox = document.getElementById('admin-chat-box');
         if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
     }
     scrollToBottom(); 
 
+    function getFriendlyDate(dateObj) {
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        const d = dateObj.getDate();
+        const m = dateObj.toLocaleString('default', { month: 'short' });
+        const y = dateObj.getFullYear();
+        if (dateObj.toDateString() === today.toDateString()) return "Hari Ini";
+        if (dateObj.toDateString() === yesterday.toDateString()) return "Kemarin";
+        return `${d} ${m} ${y}`;
+    }
+
+    function getYmdDate(dateObj) {
+        const offset = dateObj.getTimezoneOffset();
+        const localDate = new Date(dateObj.getTime() - (offset*60*1000));
+        return localDate.toISOString().split('T')[0];
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
-        console.log("Admin Chat Ready...");
-
-        // 1. CLEAR LISTENER LAMA
-        if (window.Echo) {
-            window.Echo.leave('chat.' + conversationId);
-        }
-
-        // 2. LISTEN PESAN BARU
-        if (typeof window.Echo !== 'undefined') {
-            window.Echo.private('chat.' + conversationId)
-                .listen('MessageSent', (e) => {
-                    console.log("Pesan Masuk:", e.message);
-
-                    // Filter Anti-Pantul: Jika dari Admin, return
-                    if (e.message.sender_type.includes('Admin')) {
-                        return;
+        // Polling
+        setInterval(function() {
+            $.ajax({
+                url: "/admin/chat/fetch/" + conversationId,
+                method: "GET",
+                data: { last_id: lastMessageId },
+                success: function(response) {
+                    if (response.length > 0) {
+                        response.forEach(function(msg) {
+                            let type = (msg.sender_type.toLowerCase().includes('admin')) ? 'me' : 'other';
+                            let dateObj = new Date(msg.created_at);
+                            appendAdminMessage(msg.body, type, dateObj);
+                            lastMessageId = msg.id;
+                        });
                     }
+                }
+            });
+        }, 3000);
 
-                    // Tampilkan Pesan User
-                    appendAdminMessage(e.message.body, 'other', 'Baru saja');
-                });
-        }
-
-        // 3. TOMBOL KIRIM
         $('#admin-btn-send').click(function(e) {
             e.preventDefault();
             sendAdminMessage();
@@ -241,42 +343,45 @@
             let msg = $('#admin-input').val();
             if(!msg.trim()) return;
 
-            // Optimistic UI (Kanan)
-            appendAdminMessage(msg, 'me', 'Mengirim...');
+            let now = new Date();
+            appendAdminMessage(msg, 'me', now);
             $('#admin-input').val('');
 
-            // AJAX Kirim
             $.ajax({
                 url: "/admin/chat/send", 
                 method: "POST",
-                headers: {
-                    'X-Socket-Id': window.Echo.socketId() 
-                },
                 data: {
                     _token: "{{ csrf_token() }}",
                     conversation_id: conversationId,
                     message: msg
                 },
                 success: function(response) {
-                    console.log("Terkirim:", response);
-                },
-                error: function(xhr) {
-                    console.error("Gagal:", xhr);
-                    alert("Gagal mengirim pesan.");
+                    if(response.message && response.message.id) {
+                         lastMessageId = response.message.id;
+                    }
                 }
             });
         }
 
-        function appendAdminMessage(text, type, time) {
+        function appendAdminMessage(text, type, dateObj) {
             let align = (type === 'me') ? 'justify-content-end' : 'justify-content-start';
             let bgClass = (type === 'me') ? 'bg-admin-me' : 'bg-user-other';
-            let timeClass = (type === 'me') ? 'text-white-50' : 'text-muted';
+            let timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+            let msgDateYmd = getYmdDate(dateObj);
+            
+            // Check Date Separator
+            if (msgDateYmd !== lastRenderedDate) {
+                let friendlyDate = getFriendlyDate(dateObj);
+                let separatorHtml = `<div class="date-separator" data-date="${msgDateYmd}"><span class="date-label">${friendlyDate}</span></div>`;
+                $('#admin-chat-box').append(separatorHtml);
+                lastRenderedDate = msgDateYmd;
+            }
             
             let html = `
-                <div class="d-flex ${align} mb-3">
+                <div class="d-flex ${align}">
                     <div class="message-bubble ${bgClass}">
                         ${text}
-                        <div class="chat-timestamp ${timeClass}">${time}</div>
+                        <span class="chat-timestamp text-white-50">${timeStr}</span>
                     </div>
                 </div>
             `;

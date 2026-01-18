@@ -16,14 +16,32 @@
                     </div>
                     <div class="main-image">
                         <img src="{{ asset('storage/' . $produk->galeri->first()->path_foto) }}" alt="{{ $produk->nama }}">
+                        
+                        {{-- UPDATE: INFORMASI GIZI DINAMIS --}}
                         <div class="nutrition-info">
                             <strong>{{ $produk->nama }}</strong>
                             <ul>
-                                <li>Protein: ± 80 gram</li>
-                                <li>Kalori: ± 280 kkal</li>
-                                <li>Lemak: ± 9 gram</li>
+                                {{-- Hanya tampilkan jika datanya ada di database --}}
+                                @if($produk->protein)
+                                    <li><i class="ti ti-meat"></i> Protein: {{ $produk->protein }}</li>
+                                @endif
+                                
+                                @if($produk->kalori)
+                                    <li><i class="ti ti-flame"></i> Kalori: {{ $produk->kalori }}</li>
+                                @endif
+                                
+                                @if($produk->lemak)
+                                    <li><i class="ti ti-droplet"></i> Lemak: {{ $produk->lemak }}</li>
+                                @endif
+
+                                {{-- Jika semua data kosong, tampilkan default (opsional) --}}
+                                @if(!$produk->protein && !$produk->kalori && !$produk->lemak)
+                                    <li><i>Data gizi belum tersedia</i></li>
+                                @endif
                             </ul>
                         </div>
+                        {{-- END UPDATE --}}
+
                     </div>
                 @else
                     <div class="main-image placeholder-image">
@@ -35,6 +53,7 @@
             {{-- KOLOM KANAN: DETAIL & OPSI --}}
             <div class="product-details">
                 <h1>{{ $produk->kategori->tipe_pembelian == 'paket' ? $produk->nama : $produk->kategori->nama_kategori }}</h1>
+                
                 <p>{{ $produk->deskripsi }}</p>
 
                 {{-- ====================================================== --}}
@@ -43,7 +62,7 @@
                 
                 @if ($produk->kategori->tipe_pembelian == 'harian')
                     
-                    {{-- OPSI UNTUK KATEGORI TIPE 'HARIAN' --}}
+                    {{-- OPSI UNTUK KATEGORI TIPE 'HARIAN' (Catering) --}}
                     <div class="package-options">
                         <h3>Durasi Paket</h3>
                         <div class="duration-buttons">
@@ -70,38 +89,36 @@
 
                 @else
 
+                    {{-- OPSI UNTUK KATEGORI TIPE 'PAKET' (Satuan/Wisata) --}}
                     <div class="package-options">
-                        <h3>Jumlah Pax</h3>
+                        <h3>Jumlah Pax / Porsi</h3>
                         <div class="pax-input">
-                            <input type="number" id="pax-input" value="1" min="1" class="form-control">
+                            <input type="number" id="pax-input" value="1" min="1" class="form-control" style="width: 100px;">
                         </div>
                     </div>
 
                 @endif
                 
                 <hr>
+                
+                {{-- Tampilan Total Harga --}}
                 <div class="total-price-section">
                     <span>Total Harga:</span>
                     <h2 id="total-price-display">Rp {{ number_format($produk->harga, 0, ',', '.') }}</h2>
                 </div>
                 
+                {{-- FORM PEMESANAN --}}
                 <form action="{{ route('user.pemesanan.create', $produk) }}" method="POST">
                     @csrf
-                    {{-- Input untuk Jumlah Porsi --}}
-                    <div class="package-options mt-4">
-                        <h3>Jumlah Porsi</h3>
-                        <div class="pax-input">
-                            <input type="number" id="quantity" name="quantity" value="1" min="1" class="form-control">
-                        </div>
-                    </div>
-
-                    {{-- Tampilan Total Harga Dinamis --}}
-                    <hr>
                     
-                    {{-- Input tersembunyi untuk mengirim total harga ke controller --}}
-                    <input type="hidden" name="total_harga" id="total_harga" value="{{ $produk->harga }}">
+                    {{-- INPUT HIDDEN: Diisi otomatis oleh JavaScript --}}
+                    {{-- quantity: Menyimpan jumlah tiket/porsi akhir --}}
+                    <input type="hidden" name="quantity" id="hidden_quantity" value="1">
+                    
+                    {{-- total_harga: Menyimpan total rupiah akhir --}}
+                    <input type="hidden" name="total_harga" id="hidden_total_harga" value="{{ $produk->harga }}">
 
-                    <button type="submit" class="add-to-cart-btn">Pesan Sekarang</button>
+                    <button type="submit" class="add-to-cart-btn mt-3">Pesan Sekarang</button>
                 </form>
             </div>
 
@@ -115,87 +132,106 @@
 document.addEventListener('DOMContentLoaded', function() {
     // Ambil elemen penting dari HTML
     const layout = document.querySelector('.product-detail-layout');
-    if (!layout) return; // Hentikan script jika tidak di halaman detail yang benar
+    if (!layout) return;
 
     const basePrice = parseFloat(layout.dataset.basePrice);
     const priceDisplay = document.getElementById('total-price-display');
-    const hiddenTotalInput = document.getElementById('total_harga'); // Untuk form
-    const hiddenQuantityInput = document.getElementById('quantity'); // Untuk form
+    
+    // Input hidden untuk form
+    const hiddenTotalInput = document.getElementById('hidden_total_harga'); 
+    const hiddenQuantityInput = document.getElementById('hidden_quantity'); 
 
-    // Formatter untuk format Rupiah
+    // Formatter Rupiah
     const formatter = new Intl.NumberFormat('id-ID', {
         style: 'currency',
         currency: 'IDR',
         minimumFractionDigits: 0
     });
 
-    // Variabel untuk menyimpan pilihan
+    // Variabel Default
     let duration = 7;
-    let multiplier = 1;
+    let multiplier = 1; // 1 = Siang, 2 = Siang+Malam
     let pax = 1;
     
+    // Cek tipe pembelian dari PHP
     const purchaseType = "{{ $produk->kategori->tipe_pembelian }}";
 
-    // Fungsi utama untuk menghitung dan menampilkan total harga
+    // Fungsi Hitung Total
     function calculateTotal() {
         let totalPrice = 0;
         let finalQuantity = 1;
 
         if (purchaseType === 'harian') {
+            // Rumus Catering: Harga Dasar x (Siang/Malam) x Durasi Hari
             totalPrice = basePrice * multiplier * duration;
-            finalQuantity = multiplier * duration; // Total porsi
-        } else { // Tipe 'paket'
+            
+            // --- PERBAIKAN DI SINI ---
+            // Quantity JANGAN 1. Tapi harus hasil perkalian (Multiplier x Durasi).
+            // Agar saat dihitung ulang oleh Controller (Harga x Quantity), hasilnya cocok.
+            finalQuantity = multiplier * duration; 
+
+        } else { 
+            // Rumus Paket/Wisata: Harga Satuan x Jumlah Orang
             totalPrice = basePrice * pax;
             finalQuantity = pax;
         }
         
+        // Update Tampilan UI
         priceDisplay.innerText = formatter.format(totalPrice);
         
-        // Update input tersembunyi yang akan dikirim ke controller
+        // Update Input Hidden (agar terkirim ke Controller)
         if(hiddenTotalInput) hiddenTotalInput.value = totalPrice;
         if(hiddenQuantityInput) hiddenQuantityInput.value = finalQuantity;
     }
 
-    // --- Event Listeners (Hanya dijalankan jika elemennya ada) ---
+    // --- Event Listeners ---
 
-    // Untuk Tipe 'harian'
+    // 1. Logika tombol Durasi (7 Hari, 14 Hari, dst)
     const durationBtns = document.querySelectorAll('.duration-btn');
-    const choiceCards = document.querySelectorAll('.choice-card');
-
     if (durationBtns.length > 0) {
         durationBtns.forEach(btn => {
             btn.addEventListener('click', () => {
+                // Hapus kelas active dari semua tombol
                 durationBtns.forEach(b => b.classList.remove('active'));
+                // Tambah kelas active ke tombol yg diklik
                 btn.classList.add('active');
+                
                 duration = parseInt(btn.dataset.days);
                 calculateTotal();
             });
         });
     }
 
+    // 2. Logika Pilihan Paket (Makan Siang / Siang & Malam)
+    const choiceCards = document.querySelectorAll('.choice-card');
     if (choiceCards.length > 0) {
         choiceCards.forEach(card => {
             card.addEventListener('click', () => {
                 choiceCards.forEach(c => c.classList.remove('active'));
                 card.classList.add('active');
+                
                 multiplier = parseInt(card.dataset.multiplier);
                 calculateTotal();
             });
         });
     }
 
-    // Untuk Tipe 'paket'
+    // 3. Logika Input Pax (Manual Number)
     const paxInput = document.getElementById('pax-input');
     if (paxInput) {
         paxInput.addEventListener('input', () => {
-            pax = parseInt(paxInput.value) || 1;
-            if (pax < 1) pax = 1; // Pastikan jumlah tidak kurang dari 1
-            paxInput.value = pax;
+            let val = parseInt(paxInput.value);
+            // Validasi tidak boleh < 1
+            if (isNaN(val) || val < 1) {
+                pax = 1;
+            } else {
+                pax = val;
+            }
             calculateTotal();
         });
     }
 
-    // Hitung total awal saat halaman pertama kali dimuat
+    // Hitung total awal saat halaman load
     calculateTotal();
 });
 </script>

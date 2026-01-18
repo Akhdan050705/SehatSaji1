@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Kategori;
 use App\Models\Produk;
+use App\Models\TipeProduk;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -70,7 +71,11 @@ class ProdukController extends Controller
     public function create()
     {
         $kategoris = Kategori::all();
-        return view('produk.create', compact('kategoris'));
+        $tipeProduks = TipeProduk::all();
+        $customCat = Kategori::where('nama_kategori', 'Personal Customize')->first();
+        $customCatId = $customCat ? $customCat->id_kategori : null;
+
+        return view('produk.create', compact('kategoris', 'tipeProduks', 'customCatId'));
     }
 
     /**
@@ -78,25 +83,47 @@ class ProdukController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'nama' => 'required|string|max:255',
+        // 1. Ambil ID Kategori 'Personal Customize'
+        $customCat = Kategori::where('nama_kategori', 'Personal Customize')->first();
+        $customCatId = $customCat ? $customCat->id_kategori : null;
+
+        // 2. Tentukan rule validasi
+        $rules = [
+            'nama'        => 'required|string|max:255',
             'id_kategori' => 'required|exists:kategori,id_kategori',
-            'deskripsi' => 'required|string',
-            'harga' => 'required|numeric',
-            'foto' => 'required|array',
-            'foto.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:2048'
-        ]);
+            'deskripsi'   => 'required|string',
+            'harga'       => 'required|numeric',
+            'foto'        => 'required|array',
+            'foto.*'      => 'image|mimes:jpeg,png,jpg,webp|max:2048',
+            'protein'        => 'nullable|string|max:50',
+            'kalori'         => 'nullable|string|max:50',
+            'lemak'          => 'nullable|string|max:50',
+        ];
+
+        // 3. Logika Validasi Kondisional (Gunakan nama 'id_tipe_produk')
+        if ($request->id_kategori == $customCatId) {
+            $rules['id_tipe_produk'] = 'required|exists:tipe_produk,id';
+        } else {
+            $rules['id_tipe_produk'] = 'nullable';
+        }
+
+        // Jalankan Validasi
+        $validated = $request->validate($rules);
 
         DB::transaction(function () use ($validated, $request) {
-            // 1. Buat produk utama
+            // Simpan ke database dengan nama kolom yang BENAR
             $produk = Produk::create([
-                'nama' => $validated['nama'],
-                'id_kategori' => $validated['id_kategori'],
-                'deskripsi' => $validated['deskripsi'],
-                'harga' => $validated['harga'],
+                'nama'           => $validated['nama'],
+                'id_kategori'    => $validated['id_kategori'],
+                // 👇 INI YANG TADINYA SALAH, SEKARANG SUDAH BENAR:
+                'id_tipe_produk' => $validated['id_tipe_produk'] ?? null, 
+                'deskripsi'      => $validated['deskripsi'],
+                'harga'          => $validated['harga'],
+                'protein'        => $validated['protein'],
+                'kalori'         => $validated['kalori'],
+                'lemak'          => $validated['lemak'],
             ]);
 
-            // 2. Loop dan simpan setiap foto ke galeri
             if ($request->hasFile('foto')) {
                 foreach ($request->file('foto') as $file) {
                     $path = $file->store('produk-images', 'public');
@@ -129,7 +156,10 @@ class ProdukController extends Controller
             'deskripsi' => 'required|string',
             'harga' => 'required|numeric',
             'foto' => 'nullable|array', // Foto tidak wajib saat update
-            'foto.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:2048'
+            'foto.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'protein'        => $validated['protein'] ?? null,
+            'kalori'         => $validated['kalori'] ?? null,
+            'lemak'          => $validated['lemak'] ?? null,
         ]);
 
         DB::transaction(function () use ($validated, $request, $produk) {

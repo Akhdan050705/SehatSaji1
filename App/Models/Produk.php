@@ -16,11 +16,14 @@ class Produk extends Model
     // Baris "public $timestamps = false;" dihapus agar Laravel mengelola created_at & updated_at
 
     protected $fillable = [
-        'nama',
-        'deskripsi',
-        'harga',
-        'foto',
-        'id_kategori',
+        'nama', 
+        'id_kategori', 
+        'id_tipe_produk', 
+        'deskripsi', 
+        'protein',  // <-- BARU
+        'kalori',   // <-- BARU
+        'lemak',    // <-- BARU
+        'harga' 
     ];
 
     /**
@@ -38,7 +41,7 @@ class Produk extends Model
     }
     public function tipe()
     {
-        return $this->belongsTo(TipeProduk::class, 'id_tipe_produk');
+        return $this->belongsTo(TipeProduk::class, 'id_tipe_produk', 'id');
     }
 
 }

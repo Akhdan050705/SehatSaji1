@@ -4,116 +4,70 @@ namespace App\Http\Controllers;
 
 use App\Events\MessageSent;
 use App\Models\Message;
-use App\Models\Admin;
-use App\Models\Pelanggan;
 use App\Models\Conversation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class ChatController extends Controller
 {
+    // =================================================================
+    // BAGIAN PELANGGAN (USER)
+    // =================================================================
+
     /**
      * Menampilkan halaman chat User ke Admin
      */
     public function chatWithAdmin()
     {
-        // PERBAIKAN DI SINI:
-        // Gunakan Auth::guard('pelanggan') karena route ini dilindungi middleware pelanggan.auth
         $userId = Auth::guard('pelanggan')->id();
 
-        // Safety check: Jika entah kenapa null, lempar ke login
         if (!$userId) {
             return redirect()->route('user.login')->with('error', 'Sesi habis, silakan login kembali.');
         }
 
-        // Cari atau Buat Percakapan baru
+        // Cari atau Buat Percakapan baru (User ID <-> Admin ID 1)
         $conversation = Conversation::firstOrCreate(
             ['user_id' => $userId],
-            ['admin_id' => 1] // Asumsi Admin ID 1 adalah admin utama
+            ['admin_id' => 1] 
         );
 
-        // Ambil pesan
+        // Ambil pesan urut dari yang terlama ke terbaru
         $messages = Message::where('conversation_id', $conversation->id)
                     ->orderBy('created_at', 'asc')
-                    ->orderBy('id', 'asc')
                     ->get();
 
         return view('user.chat', compact('conversation', 'messages')); 
-        // Pastikan nama file view Anda 'resources/views/user/chat.blade.php'
     }
 
     /**
-     * Menampilkan halaman Dashboard Chat Admin
+     * Proses Kirim Pesan OLEH USER (Pelanggan)
+     * NOTE: Pastikan Route di web.php mengarah ke function ini untuk user
      */
-    public function adminChatIndex($conversationId = null)
-    {
-        // Ambil semua percakapan yang punya pesan, urutkan dari yang terbaru update-nya
-        $conversations = Conversation::with('user') // Pastikan di model Conversation ada relasi 'user'
-                        ->orderByDesc('updated_at')
-                        ->get();
-
-        $activeConv = null;
-        $messages = [];
-
-        if ($conversationId) {
-            $activeConv = Conversation::with('user')->findOrFail($conversationId);
-            $messages = Message::where('conversation_id', $conversationId)
-                        ->orderBy('created_at', 'asc')
-                        ->orderBy('id', 'asc')
-                        ->get();
-        }
-
-        return view('chat.index', compact('conversations', 'activeConv', 'messages'));
-    }
-
-    /**
-     * Proses Kirim Pesan (Dipakai User & Admin)
-     */
-    public function sendMessage(Request $request)
+    public function sendByUser(Request $request)
     {
         $request->validate([
-            'conversation_id' => 'required|integer',
-            'message'         => 'required|string',
+            'message' => 'required|string',
+            'conversation_id' => 'required'
         ]);
 
-        $senderId = null;
-        $senderType = '';
-
-        // --- PERBAIKAN: CEK ADMIN DULUAN ---
-        // Supaya kalau developer login dua akun di satu browser, 
-        // yang menang tetap status Admin-nya.
+        // KUNCI PENGIRIM: HARUS PELANGGAN
+        $senderId = Auth::guard('pelanggan')->id();
         
-        if (Auth::guard('admin')->check()) {
-            $senderId = Auth::guard('admin')->id();
-            $senderType = 'App\Models\Admin'; // Ini yang dicari oleh str_contains('Admin')
-        } 
-        elseif (session()->has('admin_id')) {
-            $senderId = session('admin_id');
-            $senderType = 'App\Models\Admin';
-        }
-        elseif (session()->has('id_admin')) { // Jaga-jaga nama sessionnya beda
-            $senderId = session('id_admin');
-            $senderType = 'App\Models\Admin';
-        }
-        elseif (Auth::guard('pelanggan')->check()) {
-            $senderId = Auth::guard('pelanggan')->id();
-            $senderType = 'App\Models\Pelanggan'; 
-        }
-        else {
-            // Fallback terakhir
-            $senderId = Auth::id() ?? 0;
-            $senderType = 'App\Models\User';
+        if(!$senderId) {
+             return response()->json(['error' => 'Unauthenticated'], 401);
         }
 
-        // Simpan ke Database
+        $senderType = 'App\Models\Pelanggan'; 
+
+        // Simpan Pesan
         $message = Message::create([
             'conversation_id' => $request->conversation_id,
+            'body'            => $request->message,
             'sender_id'       => $senderId,
             'sender_type'     => $senderType,
-            'body'            => $request->message,
         ]);
 
-        // Update timestamp percakapan agar naik ke atas di list admin
+        // Update timestamp percakapan
         $conversation = Conversation::find($request->conversation_id);
         if($conversation) {
             $conversation->touch();
@@ -122,9 +76,125 @@ class ChatController extends Controller
         // Broadcast ke Pusher
         broadcast(new MessageSent($message))->toOthers();
 
-        return response()->json([
-            'status' => 'Message Sent!',
-            'message' => $message
+        return response()->json(['status' => 'Message Sent!', 'message' => $message]);
+    }
+
+
+    // =================================================================
+    // BAGIAN ADMIN
+    // =================================================================
+
+    /**
+     * Menampilkan halaman Dashboard Chat Admin
+     */
+    public function adminChatIndex($conversationId = null)
+    {
+        // Ambil semua percakapan, urutkan dari yang terbaru update-nya
+        $conversations = Conversation::with('user')
+                        ->orderByDesc('updated_at')
+                        ->get();
+
+        $activeConv = null;
+        $messages = [];
+
+        if ($conversationId) {
+            $activeConv = Conversation::with('user')->findOrFail($conversationId);
+            // Ambil pesan
+            $messages = Message::where('conversation_id', $conversationId)
+                        ->orderBy('created_at', 'asc')
+                        ->get();
+        }
+
+        return view('chat.index', compact('conversations', 'activeConv', 'messages'));
+    }
+
+    /**
+     * Proses Kirim Pesan OLEH ADMIN
+     * NOTE: Pastikan Route di web.php mengarah ke function ini untuk admin
+     */
+    public function sendByAdmin(Request $request)
+    {
+        $request->validate([
+            'message' => 'required|string',
+            'conversation_id' => 'required'
         ]);
+
+        // KUNCI PENGIRIM: HARUS ADMIN
+        // Cek via Guard atau Session (sesuai sistem login admin Anda)
+        $senderId = null;
+
+        if (Auth::guard('admin')->check()) {
+            $senderId = Auth::guard('admin')->id();
+        } elseif (session()->has('id_admin')) {
+            $senderId = session('id_admin');
+        } elseif (session()->has('admin_id')) {
+            $senderId = session('admin_id');
+        }
+
+        if(!$senderId) {
+             return response()->json(['error' => 'Admin Unauthenticated'], 401);
+        }
+
+        $senderType = 'App\Models\Admin';
+
+        // Simpan Pesan
+        $message = Message::create([
+            'conversation_id' => $request->conversation_id,
+            'body'            => $request->message,
+            'sender_id'       => $senderId,
+            'sender_type'     => $senderType,
+        ]);
+
+        // Update timestamp percakapan
+        $conversation = Conversation::find($request->conversation_id);
+        if($conversation) {
+            $conversation->touch();
+        }
+
+        // Broadcast ke Pusher
+        broadcast(new MessageSent($message))->toOthers();
+
+        return response()->json(['status' => 'Message Sent!', 'message' => $message]);
+    }
+    public function fetchNewMessagesUser(Request $request, $conversationId)
+    {
+        // Validasi akses (User harus pemilik percakapan)
+        $userId = Auth::guard('pelanggan')->id();
+        $conversation = Conversation::where('id', $conversationId)->where('user_id', $userId)->first();
+        
+        if (!$conversation) {
+            return response()->json([], 403);
+        }
+
+        // Ambil pesan yang ID-nya lebih besar dari 'last_id' yang dikirim JS
+        $lastId = $request->query('last_id', 0);
+
+        $messages = Message::where('conversation_id', $conversationId)
+                    ->where('id', '>', $lastId)
+                    ->orderBy('id', 'asc')
+                    ->get();
+
+        return response()->json($messages);
+    }
+
+    /**
+     * API untuk Admin mengambil pesan baru
+     */
+    public function fetchNewMessagesAdmin(Request $request, $conversationId)
+    {
+        // Validasi Admin (Bisa ditambah logic cek admin_id jika perlu)
+        if (!Auth::guard('admin')->check() && !session()->has('id_admin') && !session()->has('admin_id')) {
+             return response()->json([], 401);
+        }
+
+        // Ambil pesan yang ID-nya lebih besar dari 'last_id' yang dikirim JS
+        $lastId = $request->query('last_id', 0);
+
+        $messages = Message::where('conversation_id', $conversationId)
+                    ->where('id', '>', $lastId)
+                    ->orderBy('id', 'asc')
+                    ->get();
+
+        return response()->json($messages);
     }
 }
